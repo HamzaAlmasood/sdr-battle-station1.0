@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SDR AI Battle Station v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0b0f1a;
+  --s1:       #131929;
+  --s2:       #1a2236;
+  --s3:       #1e2a40;
+  --border:   #1e2d4a;
+  --indigo:   #6366f1;
+  --indigo2:  #4f52d4;
+  --emerald:  #10b981;
+  --amber:    #f59e0b;
+  --rose:     #f43f5e;
+  --sky:      #38bdf8;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Outfit',sans-serif;min-height:100vh;
+  background-image:
+    radial-gradient(ellipse at 15% 0%,rgba(99,102,241,.12) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 100%,rgba(16,185,129,.08) 0%,transparent 55%);
+}
+
+/* ── NAV TABS ── */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(11,15,26,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:4px;
+  padding:12px 20px;
+}
+.nav-logo{
+  width:34px;height:34px;
+  background:linear-gradient(135deg,var(--indigo),var(--emerald));
+  border-radius:9px;display:grid;place-items:center;
+  font-size:16px;margin-right:12px;flex-shrink:0;
+  box-shadow:0 0 16px rgba(99,102,241,.4);
+}
+.tab{
+  background:none;border:none;color:var(--muted);
+  font-family:'Outfit',sans-serif;font-size:.85rem;font-weight:600;
+  padding:7px 16px;border-radius:8px;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.tab:hover{color:var(--text);background:var(--s2);}
+.tab.active{color:#fff;background:var(--indigo);}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.badge-live{
+  background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);
+  color:var(--emerald);font-size:.65rem;font-weight:700;
+  padding:3px 10px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;
+}
+#cfg-btn{
+  background:var(--s2);border:1px solid var(--border);color:var(--muted);
+  width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:.95rem;
+  display:grid;place-items:center;transition:all .2s;
+}
+#cfg-btn:hover{color:var(--text);border-color:var(--indigo);}
+
+/* ── PAGE ── */
+.page{display:none;padding:24px 20px 60px;max-width:960px;margin:0 auto;}
+.page.active{display:block;}
+
+/* ── CARDS ── */
+.card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:22px;margin-bottom:16px;position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(99,102,241,.4),transparent);
+}
+.card-title{
+  font-size:.7rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--muted);margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--indigo);box-shadow:0 0 6px var(--indigo);}
+
+/* ── GRID ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr 1fr;}}
+@media(max-width:400px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+/* ── STAT BOXES ── */
+.stat-box{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:14px;padding:16px;text-align:center;
+}
+.stat-num{font-size:2rem;font-weight:800;line-height:1;}
+.stat-lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;}
+.stat-sub{font-size:.75rem;margin-top:6px;}
+
+/* ── CHART AREA ── */
+.chart-wrap{position:relative;width:160px;height:160px;margin:0 auto 12px;}
+.chart-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;
+}
+.chart-center .cn{font-size:1.8rem;font-weight:800;line-height:1;}
+.chart-center .cl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:8px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:.75rem;color:var(--muted);}
+.ldot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+
+/* ── FILTERS ── */
+.filters{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;
+}
+.filter-select{
+  background:var(--s2);border:1px solid var(--border);color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:.85rem;
+  padding:8px 14px;border-radius:10px;outline:none;cursor:pointer;
+  transition:border-color .2s;
+}
+.filter-select:focus{border-color:var(--indigo);}
+.filter-label{font-size:.78rem;color:var(--muted);font-weight:600;}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:.83rem;}
+thead tr{background:var(--s3);}
+th{
+  padding:11px 14px;text-align:left;font-weight:700;
+  font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:10px 14px;border-bottom:1px solid rgba(30,45,74,.5);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(99,102,241,.04);}
+.td-action{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:20px;
+}
+.td-call    {background:rgba(99,102,241,.15);color:#818cf8;}
+.td-followup{background:rgba(56,189,248,.15);color:var(--sky);}
+.td-noanswer{background:rgba(71,85,105,.2);color:#94a3b8;}
+.td-meeting {background:rgba(16,185,129,.15);color:var(--emerald);}
+.td-win{
+  display:inline-block;background:rgba(245,158,11,.15);
+  border:1px solid rgba(245,158,11,.3);color:var(--amber);
+  font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:10px;
+  text-transform:uppercase;letter-spacing:.05em;margin-left:4px;
+}
+.td-notes{color:#94a3b8;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.td-time{color:var(--muted);font-size:.75rem;white-space:nowrap;}
+.empty-table{text-align:center;padding:40px;color:var(--muted);font-style:italic;font-size:.85rem;}
+
+/* ── TEXTAREA + INPUTS ── */
+textarea,input[type=text],input[type=password],input[type=date]{
+  width:100%;background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:'Outfit',sans-serif;
+  font-size:.88rem;padding:11px 14px;outline:none;transition:border-color .2s;
+}
+textarea::placeholder,input::placeholder{color:var(--muted);}
+textarea:focus,input:focus{border-color:var(--indigo);}
+textarea{resize:vertical;min-height:80px;}
+
+/* ── BUTTONS ── */
+.btn{
+  border:none;border-radius:10px;font-family:'Outfit',sans-serif;
+  font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn-primary{
+  background:linear-gradient(135deg,var(--indigo),var(--indigo2));
+  color:#fff;padding:11px 22px;
+  box-shadow:0 4px 16px rgba(99,102,241,.3);
+}
+.btn-sm{padding:7px 14px;font-size:.78rem;}
+.btn-ghost{background:var(--s2);border:1px solid var(--border);color:var(--muted);padding:11px 18px;}
+.btn-ghost:hover{color:var(--text);}
+.btn-danger{background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.3);color:var(--rose);padding:7px 14px;font-size:.78rem;}
+.btn-emerald{
+  background:linear-gradient(135deg,var(--emerald),#059669);
+  color:#fff;padding:11px 22px;
+  box-shadow:0 4px 16px rgba(16,185,129,.25);
+}
+
+/* ── ACTION BUTTONS ── */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.action-btn{
+  padding:14px 10px;border:none;border-radius:12px;
+  font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;
+  cursor:pointer;transition:all .18s;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  position:relative;overflow:hidden;
+}
+.action-btn span.icon{font-size:1.3rem;}
+.action-btn span.label{font-size:.75rem;font-weight:600;}
+.action-btn:hover{transform:translateY(-2px);filter:brightness(1.1);}
+.action-btn:active{transform:scale(.97);}
+.action-btn.ripple::after{
+  content:'';position:absolute;top:50%;left:50%;
+  width:0;height:0;background:rgba(255,255,255,.2);
+  border-radius:50%;transform:translate(-50%,-50%);
+  animation:ripple .5s ease-out;
+}
+@keyframes ripple{to{width:200%;height:200%;opacity:0;}}
+.btn-call    {background:linear-gradient(135deg,#6366f1,#4f52d4);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.3);}
+.btn-followup{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;box-shadow:0 4px 14px rgba(14,165,233,.3);}
+.btn-noanswer{background:linear-gradient(135deg,#475569,#334155);color:#cbd5e1;box-shadow:0 4px 14px rgba(0,0,0,.3);}
+.btn-meeting {background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 14px rgba(16,185,129,.35);}
+
+/* ── AI FEED ── */
+#ai-feed{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:12px;padding:16px;min-height:90px;
+  font-size:.87rem;line-height:1.7;
+}
+.ai-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:4px;}
+.ai-label.play{color:var(--indigo);}
+.ai-label.tip {color:var(--emerald);}
+.ai-label.win {color:var(--amber);}
+.placeholder-ai{color:var(--muted);font-style:italic;font-size:.83rem;}
+.placeholder-ai::before{content:'⚡ ';}
+.pulse-dots span{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--indigo);animation:pulse 1.2s infinite ease-in-out;margin:0 2px;
+}
+.pulse-dots span:nth-child(2){animation-delay:.2s;}
+.pulse-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes pulse{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+
+/* ── IMPORT SECTION ── */
+.import-row{display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto;gap:10px;align-items:end;margin-bottom:10px;}
+@media(max-width:700px){.import-row{grid-template-columns:1fr 1fr;}}
+.import-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;}
+
+/* ── MODAL ── */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);
+  backdrop-filter:blur(4px);z-index:200;display:none;
+  place-items:center;padding:20px;
+}
+.modal-bg.open{display:grid;}
+.modal{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:26px;width:100%;max-width:440px;
+}
+.modal h2{font-size:1rem;font-weight:700;margin-bottom:6px;}
+.modal p{font-size:.8rem;color:var(--muted);margin-bottom:18px;line-height:1.5;}
+.modal label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px;}
+.modal input{margin-bottom:14px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:12px;padding:11px 20px;font-size:.83rem;font-weight:500;
+  display:flex;align-items:center;gap:8px;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  z-index:999;white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,.4);
+}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.success{border-color:rgba(16,185,129,.4);}
+#toast.error  {border-color:rgba(244,63,94,.4);}
+
+/* ── PROGRESS BAR ── */
+.progress-bar-wrap{background:var(--s3);border-radius:6px;height:8px;overflow:hidden;margin-top:6px;}
+.progress-bar{height:100%;border-radius:6px;transition:width .6s ease;}
+
+/* ── DELETE BTN in table ── */
+.del-btn{
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-size:.9rem;padding:4px;border-radius:6px;transition:all .2s;
+}
+.del-btn:hover{color:var(--rose);background:rgba(244,63,94,.1);}
+
+
+/* ── PRODUCTS ── */
+.product-card{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;
+  transition:border-color .2s;position:relative;
+}
+.product-card:hover{border-color:var(--indigo);}
+.product-logo-wrap{
+  width:64px;height:64px;border-radius:12px;
+  background:var(--s3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;flex-shrink:0;cursor:pointer;
+  font-size:1.6rem;color:var(--muted);
+}
+.product-logo-wrap img{width:100%;height:100%;object-fit:cover;border-radius:11px;}
+.product-name{font-size:1rem;font-weight:700;color:var(--text);}
+.product-desc{font-size:.82rem;color:#94a3b8;line-height:1.5;}
+.product-audience{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);
+  color:#818cf8;font-size:.72rem;font-weight:600;
+  padding:3px 10px;border-radius:20px;
+}
+.product-del{
+  position:absolute;top:12px;right:12px;
+  background:none;border:none;color:var(--muted);
+  cursor:pointer;font-size:.9rem;padding:4px 6px;
+  border-radius:6px;transition:all .2s;
+}
+.product-del:hover{color:var(--rose);background:rgba(244,63,94,.1);}
+.add-product-form{
+  background:var(--s2);border:2px dashed var(--border);
+  border-radius:14px;padding:20px;
+}
+.add-product-form:focus-within{border-color:var(--indigo);}
+.logo-upload-hint{font-size:.72rem;color:var(--muted);margin-top:4px;}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+
+
+
+
+/* ── SETUP CARD ── */
+#setup-card {
+  background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(16,185,129,.06));
+  border: 1px solid rgba(99,102,241,.3);
+  border-radius: 18px; padding: 28px; margin-bottom: 16px;
+  position: relative; overflow: hidden;
+  transition: all .4s ease;
+}
+#setup-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #6366f1, #10b981);
+}
+#setup-card.hidden { display: none; }
+
+.setup-card-hero {
+  text-align: center; margin-bottom: 28px;
+}
+.setup-card-logo {
+  width: 60px; height: 60px;
+  background: linear-gradient(135deg, #6366f1, #10b981);
+  border-radius: 18px; font-size: 28px;
+  display: grid; place-items: center;
+  margin: 0 auto 14px;
+  box-shadow: 0 0 32px rgba(99,102,241,.4);
+}
+.setup-card-hero h2 {
+  font-size: 1.4rem; font-weight: 800;
+  margin-bottom: 6px; letter-spacing: -.02em;
+}
+.setup-card-hero p {
+  font-size: .85rem; color: var(--muted); line-height: 1.6; max-width: 420px; margin: 0 auto;
+}
+
+/* Progress steps inside card */
+.setup-steps-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0; margin-bottom: 28px;
+}
+.ssd { /* setup step dot */
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: .78rem; font-weight: 700;
+  border: 2px solid var(--border); color: var(--muted);
+  background: var(--s2); transition: all .35s; flex-shrink: 0;
+}
+.ssd.active { border-color: #6366f1; color: #6366f1; background: rgba(99,102,241,.12); box-shadow: 0 0 12px rgba(99,102,241,.3); }
+.ssd.done   { border-color: #10b981; color: #fff; background: #10b981; }
+.ssl { /* setup step line */
+  flex: 1; height: 2px; background: var(--border); max-width: 80px; transition: background .35s;
+}
+.ssl.done { background: #10b981; }
+
+/* Step panels inside card */
+.scp { display: none; } /* setup card panel */
+.scp.active { display: block; }
+
+.sc-step-title {
+  font-size: 1rem; font-weight: 700;
+  margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+}
+.sc-step-desc {
+  font-size: .83rem; color: var(--muted); line-height: 1.6; margin-bottom: 18px;
+}
+.sc-how {
+  display: flex; gap: 12px; align-items: flex-start; margin-bottom: 11px;
+}
+.sc-how-num {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.25);
+  color: #818cf8; font-size: .72rem; font-weight: 700;
+  display: grid; place-items: center; margin-top: 1px;
+}
+.sc-how-text { font-size: .82rem; color: #94a3b8; line-height: 1.5; }
+.sc-how-text a { color: #6366f1; font-weight: 600; text-decoration: none; }
+.sc-how-text a:hover { text-decoration: underline; }
+.sc-how-text code {
+  background: var(--s3); border: 1px solid var(--border);
+  color: #38bdf8; font-size: .76rem; padding: 1px 6px; border-radius: 5px;
+}
+.sc-input-label {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--muted); margin-bottom: 6px; display: block;
+}
+.sc-input {
+  width: 100%; background: var(--s2); border: 2px solid var(--border);
+  border-radius: 10px; color: var(--text); font-family: 'Outfit', sans-serif;
+  font-size: .88rem; padding: 11px 14px; outline: none; transition: border-color .2s;
+  margin-bottom: 14px;
+}
+.sc-input:focus { border-color: #6366f1; }
+.sc-input.valid { border-color: #10b981; }
+.sc-input::placeholder { color: var(--muted); }
+
+.sc-disclaimer {
+  background: rgba(245,158,11,.07);
+  border: 1px solid rgba(245,158,11,.2);
+  border-radius: 10px; padding: 12px 14px;
+  font-size: .78rem; color: #94a3b8; line-height: 1.5; margin-bottom: 16px;
+}
+.sc-disclaimer strong { color: #f59e0b; }
+
+.sc-confirm-row {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+}
+.sc-confirm-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0;
+}
+.sc-confirm-item + .sc-confirm-item { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 10px; }
+.sc-confirm-key { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.sc-confirm-val { font-size: .78rem; color: #10b981; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+
+.sc-nav { display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; }
+.sc-btn-next {
+  background: linear-gradient(135deg, #6366f1, #4f52d4);
+  border: none; border-radius: 10px; color: #fff;
+  font-family: 'Outfit', sans-serif; font-size: .9rem; font-weight: 600;
+  padding: 11px 26px; cursor: pointer; transition: all .2s;
+  box-shadow: 0 4px 16px rgba(99,102,241,.3);
+}
+.sc-btn-next:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.sc-btn-back {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--muted);
+  font-family: 'Outfit', sans-serif; font-size: .9rem; font-weight: 600;
+  padding: 11px 20px; cursor: pointer; transition: all .2s;
+}
+.sc-btn-back:hover { color: var(--text); }
+.sc-btn-launch {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: none; border-radius: 10px; color: #fff;
+  font-family: 'Outfit', sans-serif; font-size: .9rem; font-weight: 600;
+  padding: 11px 28px; cursor: pointer; transition: all .2s;
+  box-shadow: 0 4px 20px rgba(16,185,129,.35);
+  display: flex; align-items: center; gap: 8px;
+}
+.sc-btn-launch:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+/* ── LIGHT MODE ── */
+body.light {
+  --bg:      #f1f5f9;
+  --s1:      #ffffff;
+  --s2:      #f8fafc;
+  --s3:      #e2e8f0;
+  --border:  #cbd5e1;
+  --text:    #0f172a;
+  --muted:   #64748b;
+}
+body.light .nav {
+  background: rgba(241,245,249,.95);
+  border-bottom-color: #cbd5e1;
+}
+body.light .card::before {
+  background: linear-gradient(90deg,transparent,rgba(99,102,241,.25),transparent);
+}
+body.light table thead tr { background: #e2e8f0; }
+body.light .td-notes { color: #475569; }
+body.light .log-notes { color: #475569; }
+body.light #ai-feed { background: #f8fafc; }
+body.light .filter-select { background:#fff; color:#0f172a; }
+body.light textarea, body.light input[type=text],
+body.light input[type=password], body.light input[type=date] {
+  background:#fff; color:#0f172a;
+}
+body.light .stat-box { background:#f1f5f9; }
+body.light .btn-ghost { background:#f1f5f9; color:#475569; }
+body.light .add-product-form { background:#f8fafc; }
+body.light .product-card { background:#f8fafc; }
+body.light .modal { background:#fff; }
+body.light .modal input { background:#f8fafc; color:#0f172a; }
+body.light #toast { background:#fff; }
+body.light .progress-bar-wrap { background:#e2e8f0; }
+body.light .table-wrap { border-color:#cbd5e1; }
+body.light td { border-bottom-color: rgba(203,213,225,.5); }
+
+/* ── THEME TOGGLE BUTTON ── */
+.theme-toggle {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: 52px; height: 28px;
+  cursor: pointer;
+  position: relative;
+  transition: all .3s;
+  flex-shrink: 0;
+}
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: all .3s;
+}
+body.light .theme-toggle { background: #e0e7ff; border-color: var(--indigo); }
+body.light .theme-toggle::after { background: var(--indigo); transform: translateX(24px); }
+.theme-icon { font-size: .85rem; margin-right: 2px; }
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ══ NAV ══════════════════════════════════════════════ -->
+<nav class="nav">
+  <div class="nav-logo">⚡</div>
+  <button class="tab active" data-tab="log">🎯 Dashboard</button>
+  <button class="tab" data-tab="data">📊 Data</button>
+  <button class="tab" data-tab="stats">📈 Stats</button>
+  <button class="tab" data-tab="import">📥 Import</button>
+  <button class="tab" data-tab="products">📦 Products</button>
+  <div class="nav-right">
+    <div class="badge-live">Live</div>
+    <span class="theme-icon" id="theme-icon">🌙</span><button class="theme-toggle" id="theme-toggle" title="Toggle light/dark mode"></button>
+    <button id="cfg-btn" title="Settings">⚙️</button>
+  </div>
+</nav>
+
+<!-- ══ CONFIG MODAL ══════════════════════════════════════ -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h2>⚙️ Configuration</h2>
+    <p>Keys are saved in your browser only. Firebase URL looks like:<br><code style="color:var(--indigo);font-size:.75rem;">https://your-app-default-rtdb.firebaseio.com</code></p>
+    <label>Gemini API Key</label>
+    <input type="password" id="inp-claude" placeholder="AIza..."/>
+    <label>Firebase Database URL</label>
+    <input type="text" id="inp-firebase" placeholder="https://your-app-default-rtdb.firebaseio.com"/>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" id="btn-cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btn-save-cfg">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: LOG ════════════════════════════════════════ -->
+<div class="page active" id="page-log">
+
+  <!-- ══ SETUP CARD (disappears after setup) ══ -->
+  <div id="setup-card">
+    <div class="setup-card-hero">
+      <div class="setup-card-logo">⚡</div>
+      <h2>Start Using SDR AI Battle Station</h2>
+      <p>Connect your free database & AI in 3 quick steps — then this card disappears forever.</p>
+    </div>
+
+    <!-- Step indicators -->
+    <div class="setup-steps-row">
+      <div class="ssd active" id="ssd1">1</div>
+      <div class="ssl" id="ssl1"></div>
+      <div class="ssd" id="ssd2">2</div>
+      <div class="ssl" id="ssl2"></div>
+      <div class="ssd" id="ssd3">3</div>
+    </div>
+
+    <!-- STEP 1: Firebase -->
+    <div class="scp active" id="scp1">
+      <div class="sc-step-title">🔥 Step 1 — Your Database (Firebase)</div>
+      <div class="sc-step-desc">Firebase is Google's free database — it stores all your call logs. Only you can see your data.</div>
+      <div class="sc-how"><div class="sc-how-num">1</div><div class="sc-how-text">Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> and sign in with Google</div></div>
+      <div class="sc-how"><div class="sc-how-num">2</div><div class="sc-how-text">Click <strong>Add project</strong> → give it any name → click through until created</div></div>
+      <div class="sc-how"><div class="sc-how-num">3</div><div class="sc-how-text">Left menu: <strong>Build → Realtime Database → Create Database</strong></div></div>
+      <div class="sc-how"><div class="sc-how-num">4</div><div class="sc-how-text">Choose any region → select <code>Start in test mode</code> → Enable</div></div>
+      <div class="sc-how"><div class="sc-how-num">5</div><div class="sc-how-text">Copy your URL — looks like: <code>https://your-app-default-rtdb.firebaseio.com</code></div></div>
+      <div style="margin-top:18px;">
+        <label class="sc-input-label">Paste your Firebase URL</label>
+        <input class="sc-input" type="text" id="sc-firebase" placeholder="https://your-app-default-rtdb.firebaseio.com"/>
+      </div>
+      <div class="sc-nav">
+        <div></div>
+        <button class="sc-btn-next" id="sc-next1">Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Gemini -->
+    <div class="scp" id="scp2">
+      <div class="sc-step-title">🤖 Step 2 — AI Coach (Gemini API)</div>
+      <div class="sc-step-desc">Gemini is Google's free AI — powers your SDR coach. Free tier: up to 1,000 requests/day.</div>
+      <div class="sc-how"><div class="sc-how-num">1</div><div class="sc-how-text">Go to <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></div></div>
+      <div class="sc-how"><div class="sc-how-num">2</div><div class="sc-how-text">Click <strong>Create API key</strong> → select any project → Create</div></div>
+      <div class="sc-how"><div class="sc-how-num">3</div><div class="sc-how-text">Copy the key — it starts with <code>AIza...</code></div></div>
+      <div style="margin-top:18px;">
+        <label class="sc-input-label">Paste your Gemini API Key</label>
+        <input class="sc-input" type="password" id="sc-gemini" placeholder="AIza..."/>
+      </div>
+      <div class="sc-nav">
+        <button class="sc-btn-back" id="sc-back2">← Back</button>
+        <button class="sc-btn-next" id="sc-next2">Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Confirm & Launch -->
+    <div class="scp" id="scp3">
+      <div class="sc-step-title">✅ Step 3 — Confirm & Launch</div>
+      <div class="sc-step-desc">Everything is saved locally in your browser. You own your data — we see nothing.</div>
+      <div class="sc-confirm-row">
+        <div class="sc-confirm-item">
+          <span class="sc-confirm-key">🔥 Firebase URL</span>
+          <span class="sc-confirm-val" id="sc-cfm-fb">—</span>
+        </div>
+        <div class="sc-confirm-item">
+          <span class="sc-confirm-key">🤖 Gemini Key</span>
+          <span class="sc-confirm-val" id="sc-cfm-gem">—</span>
+        </div>
+      </div>
+      <div class="sc-disclaimer">
+        <strong>⚠️ Your Responsibility:</strong> Your Firebase database and Gemini API key are yours alone. This app never collects or shares your data. You are fully responsible for your own API usage and database security.
+      </div>
+      <div class="sc-nav">
+        <button class="sc-btn-back" id="sc-back3">← Back</button>
+        <button class="sc-btn-launch" id="sc-launch">🚀 Launch My Battle Station</button>
+      </div>
+    </div>
+  </div>
+  <!-- ══ END SETUP CARD ══ -->
+
+  <div class="grid2" style="align-items:start;">
+
+    <!-- Left column -->
+    <div>
+      <!-- Chart -->
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Today's Activity</div>
+        <div class="chart-wrap">
+          <canvas id="activityChart"></canvas>
+          <div class="chart-center">
+            <div class="cn" id="total-count">0</div>
+            <div class="cl">Total</div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="ldot" style="background:#6366f1"></div>Calls</div>
+          <div class="legend-item"><div class="ldot" style="background:#38bdf8"></div>Follow-ups</div>
+          <div class="legend-item"><div class="ldot" style="background:#475569"></div>No Answer</div>
+          <div class="legend-item"><div class="ldot" style="background:#10b981"></div>Meetings</div>
+        </div>
+      </div>
+
+      <!-- Today quick stats -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Today's Numbers</div>
+        <div class="grid2">
+          <div class="stat-box">
+            <div class="stat-num" id="today-calls" style="color:#818cf8">0</div>
+            <div class="stat-lbl">Calls</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="today-meetings" style="color:var(--emerald)">0</div>
+            <div class="stat-lbl">Meetings</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="today-followups" style="color:var(--sky)">0</div>
+            <div class="stat-lbl">Follow-ups</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="today-rate" style="color:var(--amber)">0%</div>
+            <div class="stat-lbl">Meeting Rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div>
+      <!-- AI Feed -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--emerald)"></span>SDR AI Coach</div>
+        <div id="ai-feed"><div class="placeholder-ai">Log a call or consult the AI coach to get your edge.</div></div>
+      </div>
+
+      <!-- Notes + Buttons -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Call Notes</div>
+        <textarea id="notes" placeholder="Type your call notes... e.g. 'Prospect said too busy' or 'Asked about pricing vs competitor'" style="margin-bottom:10px;"></textarea>
+        <button class="btn btn-primary" id="btn-consult" style="width:100%;margin-bottom:14px;">⚡ Consult SDR AI</button>
+        <div class="action-grid">
+          <button class="action-btn btn-call"     data-type="call">     <span class="icon">📞</span><span class="label">New Call</span></button>
+          <button class="action-btn btn-followup" data-type="followup">  <span class="icon">🔄</span><span class="label">Follow-up</span></button>
+          <button class="action-btn btn-noanswer" data-type="noanswer">  <span class="icon">🔇</span><span class="label">No Answer</span></button>
+          <button class="action-btn btn-meeting"  data-type="meeting">   <span class="icon">🏆</span><span class="label">Meeting!</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products Dashboard Strip -->
+  <div class="card" style="margin-top:0;">
+    <div class="card-title" style="margin-bottom:14px;">
+      <span class="dot" style="background:var(--indigo)"></span>
+      My Products
+      <span id="dash-prod-count" style="color:var(--muted);font-weight:400;font-size:.8rem;margin-left:4px;"></span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto;font-size:.72rem;padding:4px 12px;" onclick="document.querySelector('[data-tab=products]').click()">+ Manage</button>
+    </div>
+    <div id="dash-products-grid" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div style="color:var(--muted);font-style:italic;font-size:.82rem;padding:10px;">
+        No products yet — <span style="color:var(--indigo);cursor:pointer;text-decoration:underline;" onclick="document.querySelector('[data-tab=products]').click()">add your first product</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: DATA ════════════════════════════════════════ -->
+<div class="page" id="page-data">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--sky)"></span>Activity Log — All Records</div>
+
+    <div class="filters">
+      <span class="filter-label">Filter by:</span>
+      <select class="filter-select" id="filter-month">
+        <option value="all">All Months</option>
+      </select>
+      <select class="filter-select" id="filter-week">
+        <option value="all">All Weeks</option>
+      </select>
+      <select class="filter-select" id="filter-type">
+        <option value="all">All Actions</option>
+        <option value="New Call">New Call</option>
+        <option value="Follow-up">Follow-up</option>
+        <option value="No Answer">No Answer</option>
+        <option value="Meeting!">Meeting!</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" id="btn-export">📥 Export CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date & Time</th>
+            <th>Action</th>
+            <th>Notes</th>
+            <th>Win?</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="6" class="empty-table">Loading data from Firebase...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;font-size:.78rem;color:var(--muted);" id="table-count"></div>
+  </div>
+</div>
+
+<!-- ══ PAGE: STATS ═══════════════════════════════════════ -->
+<div class="page" id="page-stats">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Statistics</div>
+    <div class="filters">
+      <span class="filter-label">Period:</span>
+      <select class="filter-select" id="stats-month">
+        <option value="all">All Time</option>
+      </select>
+      <select class="filter-select" id="stats-week">
+        <option value="all">All Weeks</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="grid3" id="stats-boxes" style="margin-bottom:16px;">
+    <div class="stat-box"><div class="stat-num" id="s-total" style="color:var(--indigo)">0</div><div class="stat-lbl">Total Activities</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-meetings" style="color:var(--emerald)">0</div><div class="stat-lbl">Meetings Booked</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-rate" style="color:var(--amber)">0%</div><div class="stat-lbl">Meeting Rate</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-calls" style="color:#818cf8">0</div><div class="stat-lbl">Calls</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-followups" style="color:var(--sky)">0</div><div class="stat-lbl">Follow-ups</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-noanswer" style="color:var(--muted)">0</div><div class="stat-lbl">No Answers</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Activity Breakdown</div>
+      <div class="chart-wrap" style="width:150px;height:150px;">
+        <canvas id="statsDonut"></canvas>
+        <div class="chart-center"><div class="cn" id="stats-total-center">0</div><div class="cl">Total</div></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="ldot" style="background:#6366f1"></div>Calls</div>
+        <div class="legend-item"><div class="ldot" style="background:#38bdf8"></div>Follow-ups</div>
+        <div class="legend-item"><div class="ldot" style="background:#475569"></div>No Ans</div>
+        <div class="legend-item"><div class="ldot" style="background:#10b981"></div>Meetings</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--emerald)"></span>Performance Bars</div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:.78rem;">
+          <span>Calls</span><span id="bar-calls-n" style="color:#818cf8;">0</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="bar-calls" style="background:#6366f1;width:0%"></div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:.78rem;">
+          <span>Follow-ups</span><span id="bar-fu-n" style="color:var(--sky);">0</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="bar-fu" style="background:#38bdf8;width:0%"></div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:.78rem;">
+          <span>No Answers</span><span id="bar-na-n" style="color:var(--muted);">0</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="bar-na" style="background:#475569;width:0%"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:.78rem;">
+          <span>Meetings 🏆</span><span id="bar-m-n" style="color:var(--emerald);">0</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="bar-m" style="background:#10b981;width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly breakdown table -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--sky)"></span>Weekly Breakdown</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th>Calls</th>
+            <th>Follow-ups</th>
+            <th>No Ans</th>
+            <th>Meetings</th>
+            <th>Total</th>
+            <th>Rate</th>
+          </tr>
+        </thead>
+        <tbody id="weekly-table-body">
+          <tr><td colspan="7" class="empty-table">No data yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE: IMPORT ══════════════════════════════════════ -->
+<div class="page" id="page-import">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--emerald)"></span>Import Historical Data</div>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+      Enter your past activity records one by one. Each entry will be saved to Firebase with the date you specify.
+      You can import months of old data this way — it all syncs with the stats and table instantly.
+    </p>
+
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;">
+      <div class="grid2" style="gap:12px;margin-bottom:12px;">
+        <div>
+          <div class="import-label">Date</div>
+          <input type="date" id="imp-date"/>
+        </div>
+        <div>
+          <div class="import-label">Action</div>
+          <select class="filter-select" id="imp-action" style="width:100%;">
+            <option value="New Call">📞 New Call</option>
+            <option value="Follow-up">🔄 Follow-up</option>
+            <option value="No Answer">🔇 No Answer</option>
+            <option value="Meeting!">🏆 Meeting!</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="import-label">Notes (optional)</div>
+        <input type="text" id="imp-notes" placeholder="e.g. Called John at Acme Corp — interested in Q2"/>
+      </div>
+      <button class="btn btn-emerald" id="btn-import-one" style="width:100%;">➕ Add This Entry to Firebase</button>
+    </div>
+
+    <!-- Bulk import helper -->
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:18px;">
+      <div class="card-title" style="margin-bottom:12px;"><span class="dot" style="background:var(--amber)"></span>Bulk Import (Fast)</div>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+        Paste multiple entries at once — one per line in this format:<br>
+        <code style="color:var(--indigo);font-size:.78rem;">YYYY-MM-DD, Action, Notes</code><br>
+        Example: <code style="color:var(--sky);font-size:.75rem;">2024-11-15, New Call, Called Sarah at TechCorp</code>
+      </p>
+      <textarea id="bulk-input" placeholder="2024-11-15, New Call, Called Sarah at TechCorp&#10;2024-11-15, Follow-up, Sent pricing deck&#10;2024-11-16, Meeting!, Booked demo with Ahmed" style="margin-bottom:10px;min-height:120px;font-size:.8rem;font-family:monospace;"></textarea>
+      <button class="btn btn-primary" id="btn-bulk-import" style="width:100%;">🚀 Import All to Firebase</button>
+      <div id="import-progress" style="margin-top:12px;display:none;">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:6px;">Uploading... <span id="import-progress-text"></span></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="import-progress-bar" style="background:var(--indigo);width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import history preview -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--sky)"></span>Recent Imports</div>
+    <div id="import-log" style="font-size:.82rem;color:var(--muted);font-style:italic;">Nothing imported yet this session.</div>
+  </div>
+</div>
+
+
+<!-- ══ PAGE: PRODUCTS ════════════════════════════════════ -->
+<div class="page" id="page-products">
+  <!-- Add Product Form -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--indigo)"></span>Add New Product</div>
+    <div class="add-product-form">
+      <div class="grid2" style="gap:12px;margin-bottom:12px;">
+        <div>
+          <div class="import-label">Product Name *</div>
+          <input type="text" id="prod-name" placeholder="e.g. CRM Pro, SaaS Suite..."/>
+        </div>
+        <div>
+          <div class="import-label">Target Audience *</div>
+          <input type="text" id="prod-audience" placeholder="e.g. SMB Sales Teams, HR Managers..."/>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="import-label">Description</div>
+        <textarea id="prod-desc" placeholder="What does this product do? What problem does it solve?" style="min-height:70px;"></textarea>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="import-label">Logo / Image</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="product-logo-wrap" id="logo-preview" onclick="document.getElementById('logo-file').click()">
+            📦
+          </div>
+          <div>
+            <input type="file" id="logo-file" accept="image/*" style="display:none"/>
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('logo-file').click()">📁 Upload Logo</button>
+            <div class="logo-upload-hint">PNG, JPG up to 2MB — click the box or button</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-add-product" style="width:100%;">➕ Save Product</button>
+    </div>
+  </div>
+
+  <!-- Products Grid -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--emerald)"></span>My Products <span id="prod-count" style="color:var(--muted);font-weight:400;font-size:.8rem;margin-left:4px;"></span></div>
+    <div class="products-grid" id="products-grid">
+      <div style="color:var(--muted);font-style:italic;font-size:.85rem;padding:20px;text-align:center;grid-column:1/-1;">
+        No products yet — add your first one above!
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ FOOTER ══════════════════════════════════════════ -->
+<footer style="
+  text-align:center;padding:28px 20px 20px;
+  font-size:.78rem;color:var(--muted);
+  border-top:1px solid var(--border);margin-top:16px;
+">
+  <div style="margin-bottom:6px;font-size:1.1rem;">⚡</div>
+  <div style="font-weight:600;color:var(--text);margin-bottom:4px;">SDR AI Battle Station</div>
+  <div>Made with ❤️ by <span style="color:var(--indigo);font-weight:700;">Hamza</span></div>
+</footer>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════════
+function getCfg(){
+  return {
+    claudeKey:   localStorage.getItem('sdr_gemini_key')   || '',
+    firebaseUrl: localStorage.getItem('sdr_firebase') || ''
+  };
+}
+
+// Modal
+const modalBg = document.getElementById('modal-bg');
+document.getElementById('cfg-btn').onclick = () => {
+  const {claudeKey,firebaseUrl} = getCfg();
+  document.getElementById('inp-claude').value   = claudeKey;
+  document.getElementById('inp-firebase').value = firebaseUrl;
+  modalBg.classList.add('open');
+};
+document.getElementById('btn-cancel').onclick = () => modalBg.classList.remove('open');
+modalBg.onclick = e => { if(e.target===modalBg) modalBg.classList.remove('open'); };
+document.getElementById('btn-save-cfg').onclick = () => {
+  localStorage.setItem('sdr_gemini_key',   document.getElementById('inp-claude').value.trim());
+  localStorage.setItem('sdr_firebase', document.getElementById('inp-firebase').value.trim());
+  modalBg.classList.remove('open');
+  showToast('✅ Keys saved!','success');
+  loadAllData();
+};
+
+// ════════════════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-'+tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab === 'data')  renderTable();
+    if(tab.dataset.tab === 'stats') renderStats();
+  });
+});
+
+// ════════════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.className='', 3200);
+}
+
+// ════════════════════════════════════════════════════════
+// FIREBASE HELPERS
+// ════════════════════════════════════════════════════════
+function fbUrl(path=''){
+  const base = getCfg().firebaseUrl.replace(/\/+$/,'');
+  return `${base}/logs${path}.json`;
+}
+
+async function fbPost(entry){
+  const {firebaseUrl} = getCfg();
+  if(!firebaseUrl){ showToast('⚠️ Add Firebase URL in ⚙️ Settings','error'); return null; }
+  try {
+    const res = await fetch(fbUrl(), {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(entry)
+    });
+    if(!res.ok) throw new Error('Firebase error '+res.status);
+    const data = await res.json();
+    return data.name; // Firebase key
+  } catch(e){
+    showToast('⚠️ Firebase error — check URL','error');
+    return null;
+  }
+}
+
+async function fbDelete(key){
+  const {firebaseUrl} = getCfg();
+  if(!firebaseUrl) return;
+  await fetch(fbUrl('/'+key), {method:'DELETE'});
+}
+
+async function fbGetAll(){
+  const {firebaseUrl} = getCfg();
+  if(!firebaseUrl) return [];
+  try {
+    const res = await fetch(fbUrl());
+    if(!res.ok) return [];
+    const data = await res.json();
+    if(!data) return [];
+    return Object.entries(data).map(([key,val])=>({key,...val}));
+  } catch(e){ return []; }
+}
+
+// ════════════════════════════════════════════════════════
+// STATE & DATA
+// ════════════════════════════════════════════════════════
+let allLogs = []; // [{key, timestamp, action, notes, isSuccess}]
+
+async function loadAllData(){
+  allLogs = await fbGetAll();
+  allLogs.sort((a,b)=> new Date(b.timestamp)-new Date(a.timestamp));
+  updateTodayStats();
+  updateTodayChart();
+  renderTable();
+  renderStats();
+  populateFilterDropdowns();
+}
+
+function todayStr(){
+  return new Date().toISOString().slice(0,10);
+}
+
+function getTodayLogs(){
+  const today = todayStr();
+  return allLogs.filter(l => l.timestamp && l.timestamp.slice(0,10) === today);
+}
+
+// ════════════════════════════════════════════════════════
+// TODAY STATS
+// ════════════════════════════════════════════════════════
+function updateTodayStats(){
+  const tl = getTodayLogs();
+  const calls     = tl.filter(l=>l.action==='New Call').length;
+  const meetings  = tl.filter(l=>l.action==='Meeting!').length;
+  const followups = tl.filter(l=>l.action==='Follow-up').length;
+  const total     = tl.length;
+  const rate      = total>0 ? Math.round(meetings/total*100) : 0;
+
+  document.getElementById('today-calls').textContent    = calls;
+  document.getElementById('today-meetings').textContent = meetings;
+  document.getElementById('today-followups').textContent= followups;
+  document.getElementById('today-rate').textContent     = rate+'%';
+  document.getElementById('total-count').textContent    = total;
+}
+
+// ════════════════════════════════════════════════════════
+// TODAY DOUGHNUT CHART
+// ════════════════════════════════════════════════════════
+const ctxToday = document.getElementById('activityChart').getContext('2d');
+const todayChart = new Chart(ctxToday, {
+  type:'doughnut',
+  data:{
+    labels:['Calls','Follow-ups','No Answer','Meetings'],
+    datasets:[{
+      data:[1,0,0,0],
+      backgroundColor:['#1e2d4a','#1e2d4a','#1e2d4a','#1e2d4a'],
+      borderColor:'#131929',borderWidth:3,hoverOffset:6
+    }]
+  },
+  options:{
+    cutout:'72%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw}`}}},
+    animation:{animateRotate:true,duration:600}
+  }
+});
+
+function updateTodayChart(){
+  const tl = getTodayLogs();
+  const calls     = tl.filter(l=>l.action==='New Call').length;
+  const followups = tl.filter(l=>l.action==='Follow-up').length;
+  const noanswer  = tl.filter(l=>l.action==='No Answer').length;
+  const meetings  = tl.filter(l=>l.action==='Meeting!').length;
+  const total = calls+followups+noanswer+meetings;
+  if(total===0){
+    todayChart.data.datasets[0].data = [1,0,0,0];
+    todayChart.data.datasets[0].backgroundColor = ['#1e2d4a','#1e2d4a','#1e2d4a','#1e2d4a'];
+  } else {
+    todayChart.data.datasets[0].data = [calls,followups,noanswer,meetings];
+    todayChart.data.datasets[0].backgroundColor = ['#6366f1','#38bdf8','#475569','#10b981'];
+  }
+  todayChart.update();
+}
+
+// ════════════════════════════════════════════════════════
+// LOG ACTION BUTTONS
+// ════════════════════════════════════════════════════════
+const actionLabels = {call:'New Call',followup:'Follow-up',noanswer:'No Answer',meeting:'Meeting!'};
+
+document.querySelectorAll('.action-btn').forEach(btn=>{
+  btn.addEventListener('click', async function(){
+    const type  = this.dataset.type;
+    const notes = document.getElementById('notes').value.trim();
+
+    this.classList.remove('ripple'); void this.offsetWidth; this.classList.add('ripple');
+
+    const entry = {
+      timestamp: new Date().toISOString(),
+      action: actionLabels[type],
+      notes: notes || '',
+      isSuccess: type==='meeting' ? 'YES' : 'NO'
+    };
+
+    const key = await fbPost(entry);
+    if(key){
+      allLogs.unshift({key,...entry});
+      updateTodayStats();
+      updateTodayChart();
+      populateFilterDropdowns();
+      document.getElementById('notes').value = '';
+      const msgs = {call:'📞 Call logged!',followup:'🔄 Follow-up logged!',noanswer:'🔇 No Answer logged.',meeting:'🏆 MEETING BOOKED!'};
+      showToast(msgs[type],'success');
+    }
+  });
+});
+
+// ════════════════════════════════════════════════════════
+// FILTER DROPDOWNS (month + week)
+// ════════════════════════════════════════════════════════
+function getMonths(){
+  const months = new Set();
+  allLogs.forEach(l=>{
+    if(l.timestamp) months.add(l.timestamp.slice(0,7));
+  });
+  return [...months].sort().reverse();
+}
+
+function getWeeksForMonth(monthStr){
+  const weeks = new Set();
+  allLogs.filter(l=>l.timestamp&&l.timestamp.startsWith(monthStr)).forEach(l=>{
+    const d = new Date(l.timestamp);
+    const weekNum = getWeekOfMonth(d);
+    weeks.add(weekNum);
+  });
+  return [...weeks].sort();
+}
+
+function getWeekOfMonth(date){
+  const firstDay = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  return Math.ceil((date.getDate() + firstDay) / 7);
+}
+
+function populateFilterDropdowns(){
+  const months = getMonths();
+  ['filter-month','stats-month'].forEach(id=>{
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="all">All Months</option>';
+    months.forEach(m=>{
+      const d = new Date(m+'-01');
+      const label = d.toLocaleString('default',{month:'long',year:'numeric'});
+      sel.innerHTML += `<option value="${m}" ${cur===m?'selected':''}>${label}</option>`;
+    });
+  });
+}
+
+function updateWeekDropdown(monthVal, weekSelId){
+  const sel = document.getElementById(weekSelId);
+  sel.innerHTML = '<option value="all">All Weeks</option>';
+  if(monthVal==='all') return;
+  const weeks = getWeeksForMonth(monthVal);
+  weeks.forEach(w=>{
+    sel.innerHTML += `<option value="${w}">Week ${w}</option>`;
+  });
+}
+
+document.getElementById('filter-month').addEventListener('change', function(){
+  updateWeekDropdown(this.value,'filter-week');
+  renderTable();
+});
+document.getElementById('filter-week').addEventListener('change', renderTable);
+document.getElementById('filter-type').addEventListener('change', renderTable);
+document.getElementById('stats-month').addEventListener('change', function(){
+  updateWeekDropdown(this.value,'stats-week');
+  renderStats();
+});
+document.getElementById('stats-week').addEventListener('change', renderStats);
+
+function getFilteredLogs(monthSel, weekSel, typeSel){
+  return allLogs.filter(l=>{
+    if(!l.timestamp) return false;
+    const lMonth = l.timestamp.slice(0,7);
+    const lDate  = new Date(l.timestamp);
+    const lWeek  = getWeekOfMonth(lDate);
+    if(monthSel && monthSel!=='all' && lMonth!==monthSel) return false;
+    if(weekSel  && weekSel !=='all' && lWeek!==parseInt(weekSel)) return false;
+    if(typeSel  && typeSel !=='all' && l.action!==typeSel) return false;
+    return true;
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// TABLE RENDER
+// ════════════════════════════════════════════════════════
+const actionClass = {'New Call':'td-call','Follow-up':'td-followup','No Answer':'td-noanswer','Meeting!':'td-meeting'};
+const actionIcon  = {'New Call':'📞','Follow-up':'🔄','No Answer':'🔇','Meeting!':'🏆'};
+
+function renderTable(){
+  const monthSel = document.getElementById('filter-month').value;
+  const weekSel  = document.getElementById('filter-week').value;
+  const typeSel  = document.getElementById('filter-type').value;
+  const logs     = getFilteredLogs(monthSel, weekSel, typeSel);
+
+  const tbody = document.getElementById('table-body');
+  if(logs.length===0){
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-table">No records match the filter</td></tr>`;
+    document.getElementById('table-count').textContent = '';
+    return;
+  }
+
+  tbody.innerHTML = logs.map((l,i)=>{
+    const dt   = new Date(l.timestamp);
+    const date = dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const time = dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const cls  = actionClass[l.action] || '';
+    const icon = actionIcon[l.action] || '';
+    const win  = l.isSuccess==='YES' ? '<span class="td-win">Win</span>' : '';
+    return `
+      <tr>
+        <td style="color:var(--muted);font-size:.75rem;">${logs.length-i}</td>
+        <td class="td-time">${date}<br><span style="color:var(--muted)">${time}</span></td>
+        <td><span class="td-action ${cls}">${icon} ${l.action}</span></td>
+        <td class="td-notes" title="${l.notes||''}">${l.notes||'—'}</td>
+        <td>${win}</td>
+        <td><button class="del-btn" data-key="${l.key}" title="Delete">🗑</button></td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('table-count').textContent = `Showing ${logs.length} of ${allLogs.length} total records`;
+
+  // Delete listeners
+  tbody.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async function(){
+      if(!confirm('Delete this entry?')) return;
+      const key = this.dataset.key;
+      await fbDelete(key);
+      allLogs = allLogs.filter(l=>l.key!==key);
+      renderTable(); renderStats(); updateTodayStats(); updateTodayChart();
+      showToast('🗑 Entry deleted','success');
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// STATS RENDER
+// ════════════════════════════════════════════════════════
+let statsDonutChart;
+
+function renderStats(){
+  const monthSel = document.getElementById('stats-month').value;
+  const weekSel  = document.getElementById('stats-week').value;
+  const logs     = getFilteredLogs(monthSel, weekSel, null);
+
+  const calls    = logs.filter(l=>l.action==='New Call').length;
+  const followups= logs.filter(l=>l.action==='Follow-up').length;
+  const noanswer = logs.filter(l=>l.action==='No Answer').length;
+  const meetings = logs.filter(l=>l.action==='Meeting!').length;
+  const total    = logs.length;
+  const rate     = total>0 ? Math.round(meetings/total*100) : 0;
+
+  document.getElementById('s-total').textContent    = total;
+  document.getElementById('s-meetings').textContent = meetings;
+  document.getElementById('s-rate').textContent     = rate+'%';
+  document.getElementById('s-calls').textContent    = calls;
+  document.getElementById('s-followups').textContent= followups;
+  document.getElementById('s-noanswer').textContent = noanswer;
+  document.getElementById('stats-total-center').textContent = total;
+
+  // Bars
+  const max = Math.max(calls,followups,noanswer,meetings,1);
+  document.getElementById('bar-calls').style.width = (calls/max*100)+'%';
+  document.getElementById('bar-fu').style.width    = (followups/max*100)+'%';
+  document.getElementById('bar-na').style.width    = (noanswer/max*100)+'%';
+  document.getElementById('bar-m').style.width     = (meetings/max*100)+'%';
+  document.getElementById('bar-calls-n').textContent = calls;
+  document.getElementById('bar-fu-n').textContent    = followups;
+  document.getElementById('bar-na-n').textContent    = noanswer;
+  document.getElementById('bar-m-n').textContent     = meetings;
+
+  // Donut
+  const ctxStats = document.getElementById('statsDonut').getContext('2d');
+  if(statsDonutChart) statsDonutChart.destroy();
+  statsDonutChart = new Chart(ctxStats, {
+    type:'doughnut',
+    data:{
+      labels:['Calls','Follow-ups','No Answer','Meetings'],
+      datasets:[{
+        data: total===0 ? [1,0,0,0] : [calls,followups,noanswer,meetings],
+        backgroundColor: total===0
+          ? ['#1e2d4a','#1e2d4a','#1e2d4a','#1e2d4a']
+          : ['#6366f1','#38bdf8','#475569','#10b981'],
+        borderColor:'#131929',borderWidth:3,hoverOffset:6
+      }]
+    },
+    options:{
+      cutout:'72%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw}`}}},
+      animation:{duration:500}
+    }
+  });
+
+  // Weekly breakdown table
+  renderWeeklyBreakdown(logs, monthSel);
+}
+
+function renderWeeklyBreakdown(logs, monthSel){
+  const weekMap = {};
+  logs.forEach(l=>{
+    const d = new Date(l.timestamp);
+    const m = l.timestamp.slice(0,7);
+    const w = getWeekOfMonth(d);
+    const key = monthSel==='all' ? `${m} – W${w}` : `Week ${w}`;
+    if(!weekMap[key]) weekMap[key] = {call:0,followup:0,noanswer:0,meeting:0};
+    if(l.action==='New Call')   weekMap[key].call++;
+    if(l.action==='Follow-up')  weekMap[key].followup++;
+    if(l.action==='No Answer')  weekMap[key].noanswer++;
+    if(l.action==='Meeting!')   weekMap[key].meeting++;
+  });
+
+  const tbody = document.getElementById('weekly-table-body');
+  const keys  = Object.keys(weekMap).sort();
+  if(keys.length===0){
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-table">No data for selected period</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = keys.map(k=>{
+    const w = weekMap[k];
+    const t = w.call+w.followup+w.noanswer+w.meeting;
+    const r = t>0 ? Math.round(w.meeting/t*100) : 0;
+    return `<tr>
+      <td style="font-weight:600;">${k}</td>
+      <td style="color:#818cf8">${w.call}</td>
+      <td style="color:var(--sky)">${w.followup}</td>
+      <td style="color:var(--muted)">${w.noanswer}</td>
+      <td style="color:var(--emerald);font-weight:700">${w.meeting}</td>
+      <td>${t}</td>
+      <td style="color:var(--amber);font-weight:600">${r}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════
+// EXPORT CSV
+// ════════════════════════════════════════════════════════
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  const monthSel = document.getElementById('filter-month').value;
+  const weekSel  = document.getElementById('filter-week').value;
+  const typeSel  = document.getElementById('filter-type').value;
+  const logs     = getFilteredLogs(monthSel, weekSel, typeSel);
+  if(!logs.length){ showToast('No data to export','error'); return; }
+
+  const rows = [['Timestamp','Action','Notes','Win?'],...logs.map(l=>[l.timestamp,l.action,`"${(l.notes||'').replace(/"/g,"'")}"`,l.isSuccess])];
+  const csv  = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download='sdr-activity.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 CSV exported!','success');
+});
+
+// ════════════════════════════════════════════════════════
+// IMPORT — SINGLE ENTRY
+// ════════════════════════════════════════════════════════
+// Set default date to today
+document.getElementById('imp-date').value = todayStr();
+
+document.getElementById('btn-import-one').addEventListener('click', async ()=>{
+  const date   = document.getElementById('imp-date').value;
+  const action = document.getElementById('imp-action').value;
+  const notes  = document.getElementById('imp-notes').value.trim();
+
+  if(!date){ showToast('⚠️ Pick a date','error'); return; }
+
+  const entry = {
+    timestamp: new Date(date+'T12:00:00').toISOString(),
+    action, notes,
+    isSuccess: action==='Meeting!' ? 'YES' : 'NO'
+  };
+
+  const key = await fbPost(entry);
+  if(key){
+    allLogs.unshift({key,...entry});
+    allLogs.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+    populateFilterDropdowns();
+    updateTodayStats(); updateTodayChart();
+
+    const logDiv = document.getElementById('import-log');
+    if(logDiv.querySelector('.empty-msg')) logDiv.innerHTML='';
+    const icon = actionIcon[action]||'';
+    logDiv.innerHTML = `<div style="padding:8px 0;border-bottom:1px solid var(--border);color:var(--text);">
+      ${icon} <strong>${action}</strong> — ${date} — ${notes||'(no notes)'}
+      <span style="color:var(--emerald);margin-left:8px;">✅ Saved</span>
+    </div>` + logDiv.innerHTML;
+
+    document.getElementById('imp-notes').value = '';
+    showToast(`✅ ${action} imported!`,'success');
+  }
+});
+
+// ════════════════════════════════════════════════════════
+// IMPORT — BULK
+// ════════════════════════════════════════════════════════
+document.getElementById('btn-bulk-import').addEventListener('click', async ()=>{
+  const raw   = document.getElementById('bulk-input').value.trim();
+  if(!raw){ showToast('⚠️ Nothing to import','error'); return; }
+
+  const lines = raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  const valid = [];
+
+  lines.forEach(line=>{
+    const parts = line.split(',').map(p=>p.trim());
+    if(parts.length < 2) return;
+    const [dateStr, actionRaw, ...notesParts] = parts;
+    const notes = notesParts.join(', ');
+    const actionMap = {
+      'new call':'New Call','call':'New Call',
+      'follow-up':'Follow-up','followup':'Follow-up','follow up':'Follow-up',
+      'no answer':'No Answer','noanswer':'No Answer',
+      'meeting!':'Meeting!','meeting':'Meeting!'
+    };
+    const action = actionMap[actionRaw.toLowerCase()];
+    if(!action || !dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) return;
+    valid.push({
+      timestamp: new Date(dateStr+'T12:00:00').toISOString(),
+      action, notes,
+      isSuccess: action==='Meeting!' ? 'YES' : 'NO'
+    });
+  });
+
+  if(!valid.length){ showToast('⚠️ No valid lines found. Check format.','error'); return; }
+
+  const prog     = document.getElementById('import-progress');
+  const progBar  = document.getElementById('import-progress-bar');
+  const progText = document.getElementById('import-progress-text');
+  prog.style.display = 'block';
+
+  let done = 0;
+  for(const entry of valid){
+    const key = await fbPost(entry);
+    if(key) allLogs.unshift({key,...entry});
+    done++;
+    const pct = Math.round(done/valid.length*100);
+    progBar.style.width  = pct+'%';
+    progText.textContent = `${done}/${valid.length}`;
+  }
+
+  allLogs.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+  populateFilterDropdowns();
+  updateTodayStats(); updateTodayChart();
+  prog.style.display = 'none';
+  document.getElementById('bulk-input').value = '';
+  showToast(`🚀 ${done} entries imported!`,'success');
+
+  const logDiv = document.getElementById('import-log');
+  logDiv.innerHTML = `<div style="color:var(--emerald);padding:8px 0;">✅ Bulk imported ${done} entries successfully.</div>` + logDiv.innerHTML;
+});
+
+// ════════════════════════════════════════════════════════
+// AI COACH
+// ════════════════════════════════════════════════════════
+document.getElementById('btn-consult').addEventListener('click', async ()=>{
+  const notes = document.getElementById('notes').value.trim();
+  if(!notes){ showToast('⚠️ Write your call notes first!','error'); return; }
+
+  const {claudeKey} = getCfg();
+  if(!claudeKey){ showToast('⚠️ Add Claude API key in ⚙️ Settings','error'); return; }
+
+  const feed = document.getElementById('ai-feed');
+  feed.innerHTML = `<div style="display:flex;align-items:center;gap:10px;color:var(--muted);">
+    <span>AI is analyzing...</span>
+    <div class="pulse-dots"><span></span><span></span><span></span></div>
+  </div>`;
+
+  const wins = allLogs.filter(l=>l.isSuccess==='YES').slice(0,5).map(l=>l.notes).filter(Boolean);
+  const winsCtx = wins.length ? `\nPrevious Winning Plays:\n${wins.map((w,i)=>`${i+1}. ${w}`).join('\n')}` : '';
+
+  const prompt = `You are an elite SDR Sales Coach. Analyze this call note and provide EXACTLY:
+PLAY: [one punchy sentence telling the SDR exactly what to do next]
+TIP: [one sharp psychological insight about the prospect's mindset]
+
+Rules:
+- If "busy" → suggest a pattern-interrupt rebuttal
+- If "price"/"cost"/"expensive" → suggest an ROI-based question
+- If "competitor" → suggest a differentiation angle
+- If buying signals (interest, timeline, questions) → highlight urgency
+- Be direct, tactical, energizing. No fluff.
+${winsCtx}
+
+Call Note: "${notes}"`;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${claudeKey}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        contents:[{parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.8,maxOutputTokens:300}
+      })
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error.message);
+    const text      = data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    const playMatch = text.match(/PLAY:\s*(.+)/i);
+    const tipMatch  = text.match(/TIP:\s*(.+)/i);
+    const play      = playMatch ? playMatch[1].trim() : text.split('\n')[0];
+    const tip       = tipMatch  ? tipMatch[1].trim()  : text.split('\n').slice(1).join(' ');
+
+    feed.innerHTML = `
+      <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+        <div class="ai-label play">⚡ Your Play</div>
+        <div style="color:var(--text);font-weight:500;">${play}</div>
+      </div>
+      <div>
+        <div class="ai-label tip">🧠 Psychological Tip</div>
+        <div style="color:#94a3b8;">${tip}</div>
+      </div>
+      ${wins.length>0?`<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);"><div class="ai-label win">🏆 ${wins.length} Winning Plays on record</div></div>`:''}`;
+  } catch(err){
+    feed.innerHTML = `<div style="color:var(--rose);">⚠️ ${err.message}</div>`;
+  }
+});
+
+
+// ════════════════════════════════════════════════════════
+// PRODUCTS
+// ════════════════════════════════════════════════════════
+let products = JSON.parse(localStorage.getItem('sdr_products') || '[]');
+let currentLogoData = null;
+
+function saveProducts(){
+  localStorage.setItem('sdr_products', JSON.stringify(products));
+}
+
+function renderProducts(){
+  const grid = document.getElementById('products-grid');
+  document.getElementById('prod-count').textContent = products.length ? `(${products.length})` : '';
+  if(!products.length){
+    grid.innerHTML = `<div style="color:var(--muted);font-style:italic;font-size:.85rem;padding:20px;text-align:center;grid-column:1/-1;">No products yet — add your first one above!</div>`;
+    return;
+  }
+  grid.innerHTML = products.map((p,i) => `
+    <div class="product-card">
+      <button class="product-del" data-i="${i}" title="Delete">🗑</button>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="product-logo-wrap" style="cursor:default;">
+          ${p.logo ? `<img src="${p.logo}" alt="${p.name}"/>` : '📦'}
+        </div>
+        <div class="product-name">${p.name}</div>
+      </div>
+      ${p.desc ? `<div class="product-desc">${p.desc}</div>` : ''}
+      ${p.audience ? `<div><span class="product-audience">🎯 ${p.audience}</span></div>` : ''}
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.product-del').forEach(btn => {
+    btn.addEventListener('click', function(){
+      if(!confirm('Delete this product?')) return;
+      products.splice(parseInt(this.dataset.i), 1);
+      saveProducts(); renderProducts(); renderDashProducts();
+      showToast('🗑 Product deleted','success');
+    });
+  });
+}
+
+// Logo upload preview
+document.getElementById('logo-file').addEventListener('change', function(){
+  const file = this.files[0];
+  if(!file) return;
+  if(file.size > 2*1024*1024){ showToast('⚠️ Image too large (max 2MB)','error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    currentLogoData = e.target.result;
+    const prev = document.getElementById('logo-preview');
+    prev.innerHTML = `<img src="${currentLogoData}" alt="logo"/>`;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('btn-add-product').addEventListener('click', ()=>{
+  const name     = document.getElementById('prod-name').value.trim();
+  const audience = document.getElementById('prod-audience').value.trim();
+  const desc     = document.getElementById('prod-desc').value.trim();
+  if(!name){ showToast('⚠️ Product name is required','error'); return; }
+
+  products.push({ name, audience, desc, logo: currentLogoData || null });
+  saveProducts(); renderProducts(); renderDashProducts();
+
+  // Reset form
+  document.getElementById('prod-name').value     = '';
+  document.getElementById('prod-audience').value = '';
+  document.getElementById('prod-desc').value     = '';
+  document.getElementById('logo-file').value     = '';
+  document.getElementById('logo-preview').innerHTML = '📦';
+  currentLogoData = null;
+
+  showToast(`✅ "${name}" saved!`,'success');
+});
+
+// Init
+renderProducts();
+renderDashProducts();
+
+
+// ════════════════════════════════════════════════════════
+// DASHBOARD PRODUCTS STRIP
+// ════════════════════════════════════════════════════════
+function renderDashProducts(){
+  const grid = document.getElementById('dash-products-grid');
+  const count = document.getElementById('dash-prod-count');
+  if(!grid) return;
+  count.textContent = products.length ? `(${products.length})` : '';
+  if(!products.length){
+    grid.innerHTML = `<div style="color:var(--muted);font-style:italic;font-size:.82rem;padding:10px;">No products yet — <span style="color:var(--indigo);cursor:pointer;text-decoration:underline;" onclick="document.querySelector('[data-tab=products]').click()">add your first product</span></div>`;
+    return;
+  }
+  grid.innerHTML = products.map((p,i) => `
+    <div style="
+      background:var(--s2);border:1px solid var(--border);border-radius:14px;
+      padding:14px 16px;display:flex;align-items:flex-start;gap:12px;
+      min-width:200px;max-width:280px;flex:1;transition:border-color .2s;
+    " onmouseover="this.style.borderColor='var(--indigo)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="
+        width:46px;height:46px;border-radius:10px;flex-shrink:0;
+        background:var(--s3);border:1px solid var(--border);
+        display:flex;align-items:center;justify-content:center;
+        overflow:hidden;font-size:1.3rem;
+      ">
+        ${p.logo ? `<img src="${p.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:9px;" alt="${p.name}"/>` : '📦'}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:.92rem;color:var(--text);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+        ${p.desc ? `<div style="font-size:.75rem;color:#94a3b8;line-height:1.4;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${p.desc}</div>` : ''}
+        ${p.audience ? `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);color:#818cf8;font-size:.68rem;font-weight:600;padding:2px 8px;border-radius:20px;">🎯 ${p.audience}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+
+
+
+
+
+// ════════════════════════════════════════════════════════
+// SETUP CARD (inline dashboard)
+// ════════════════════════════════════════════════════════
+(function(){
+  const card = document.getElementById('setup-card');
+  if(!card) return;
+
+  // Hide if already set up
+  const fb  = localStorage.getItem('sdr_firebase') || '';
+  const gem = localStorage.getItem('sdr_gemini_key') || localStorage.getItem('sdr_claude') || '';
+  if(fb && gem){ card.classList.add('hidden'); return; }
+
+  let step = 1;
+
+  function goStep(n){
+    [1,2,3].forEach(i=>{
+      document.getElementById('scp'+i).classList.toggle('active', i===n);
+      const dot = document.getElementById('ssd'+i);
+      dot.classList.remove('active','done');
+      if(i < n)       { dot.classList.add('done'); dot.textContent = '✓'; }
+      else if(i === n) { dot.classList.add('active'); dot.textContent = i; }
+      else              { dot.textContent = i; }
+    });
+    [1,2].forEach(i=>{
+      document.getElementById('ssl'+i).classList.toggle('done', i < n);
+    });
+    if(n===3){
+      const fv = document.getElementById('sc-firebase').value.trim();
+      const gv = document.getElementById('sc-gemini').value.trim();
+      document.getElementById('sc-cfm-fb').textContent  = fv || '(not set)';
+      document.getElementById('sc-cfm-gem').textContent = gv ? gv.slice(0,8)+'••••••••' : '(not set)';
+    }
+    step = n;
+    // Smooth scroll to top of card
+    card.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  document.getElementById('sc-next1').onclick = ()=>{
+    const val = document.getElementById('sc-firebase').value.trim();
+    if(!val || !val.startsWith('https://')){
+      document.getElementById('sc-firebase').style.borderColor='#f43f5e';
+      showToast('⚠️ Enter your Firebase URL first','error'); return;
+    }
+    document.getElementById('sc-firebase').classList.add('valid');
+    goStep(2);
+  };
+  document.getElementById('sc-back2').onclick  = ()=> goStep(1);
+  document.getElementById('sc-next2').onclick  = ()=>{
+    const val = document.getElementById('sc-gemini').value.trim();
+    if(!val || val.length < 10){
+      document.getElementById('sc-gemini').style.borderColor='#f43f5e';
+      showToast('⚠️ Enter your Gemini API key first','error'); return;
+    }
+    document.getElementById('sc-gemini').classList.add('valid');
+    goStep(3);
+  };
+  document.getElementById('sc-back3').onclick  = ()=> goStep(2);
+
+  document.getElementById('sc-launch').onclick = ()=>{
+    const fv = document.getElementById('sc-firebase').value.trim();
+    const gv = document.getElementById('sc-gemini').value.trim();
+    localStorage.setItem('sdr_firebase',   fv);
+    localStorage.setItem('sdr_gemini_key', gv);
+
+    // Animate card out
+    card.style.transition = 'all .5s ease';
+    card.style.opacity    = '0';
+    card.style.transform  = 'translateY(-16px)';
+    card.style.maxHeight  = card.offsetHeight + 'px';
+    setTimeout(()=>{
+      card.style.maxHeight = '0';
+      card.style.padding   = '0';
+      card.style.margin    = '0';
+      card.style.border    = 'none';
+    }, 300);
+    setTimeout(()=>{ card.classList.add('hidden'); }, 800);
+
+    loadAllData();
+    showToast('🚀 Welcome to your Battle Station!','success');
+  };
+})();
+
+// ════════════════════════════════════════════════════════
+// THEME TOGGLE
+// ════════════════════════════════════════════════════════
+const themeToggle = document.getElementById('theme-toggle');
+const themeIcon   = document.getElementById('theme-icon');
+
+function applyTheme(mode){
+  if(mode === 'light'){
+    document.body.classList.add('light');
+    themeIcon.textContent = '☀️';
+  } else {
+    document.body.classList.remove('light');
+    themeIcon.textContent = '🌙';
+  }
+  localStorage.setItem('sdr_theme', mode);
+}
+
+themeToggle.addEventListener('click', ()=>{
+  const isLight = document.body.classList.contains('light');
+  applyTheme(isLight ? 'dark' : 'light');
+});
+
+// Load saved theme
+applyTheme(localStorage.getItem('sdr_theme') || 'dark');
+
+// ════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════
+window.addEventListener('load', ()=>{
+  const {claudeKey, firebaseUrl} = getCfg();
+  if(!firebaseUrl){
+    setTimeout(()=>showToast('👋 Welcome! Tap ⚙️ to add your Firebase URL first.','success'),800);
+  } else {
+    loadAllData();
+  }
+});
+</script>
+</body>
+</html>
